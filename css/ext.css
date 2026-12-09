@@ -1,0 +1,13 @@
+/* Khung kết nối tiện ích Tab Copy (js/ext-bridge.js) */
+.x-box{margin-top:14px;padding:12px;border:1px solid var(--glb,rgba(255,255,255,.14));background:rgba(6,6,10,.35)}
+.x-lab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#cfc8bd}
+.x-tag{padding:1px 7px;border:1px solid var(--glb,rgba(255,255,255,.2));font-size:.7rem;color:#9a9388}
+.x-tag.on{color:#6fd69a;border-color:rgba(63,179,107,.5)}
+.x-link{font-size:.75rem;color:var(--a1,#ff9a3c);text-transform:none;letter-spacing:0}
+.x-row{display:flex;gap:6px;flex-wrap:wrap}
+.x-row input{flex:1 1 220px;min-width:0;padding:8px 10px;border:1px solid var(--glb,rgba(255,255,255,.2));background:#09090c;color:var(--text,#eee);font:13px ui-monospace,Consolas,monospace}
+.x-row .mini{margin:0!important}
+.x-msg{min-height:1.1em;margin-top:6px;font-size:.85rem;color:#cfc8bd}
+.x-msg.ok{color:#6fd69a}.x-msg.err{color:#ff8a80}
+.x-opts{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.x-opt{display:flex;align-items:center;gap:7px;font-size:.85rem;color:#cfc8bd;cursor:pointer}

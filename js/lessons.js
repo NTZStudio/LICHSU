@@ -10,5 +10,5 @@
       if (window.B) Object.keys(B).forEach(function (k) { delete B[k]; });
     } catch (e) {}
   }
-  (M[S] || []).forEach(function (n) { document.write('<script src="' + (S === 'su' ? 'data/' : 'data/' + S + '/') + 'lesson' + n + '.js?v=6"><\/script>'); });
+  (M[S] || []).forEach(function (n) { document.write('<script src="' + (S === 'su' ? 'data/' : 'data/' + S + '/') + 'lesson' + n + '.js?v=7"><\/script>'); });
 })();

@@ -26,12 +26,27 @@
     },
     ping: function () { return E.call({ type: 'ping' }); },
     /* Gửi ngân hàng đáp án (Phần I: QBANK1+QBANK2, Phần II: các bộ B) sang tiện ích để nó tô đáp án trên trang khác. */
+    /* Các bài trọng tâm đang chọn (ntz-focus.js) — Tab Copy tra trong đó trước. */
+    focusBank: function () {
+      var F = window.sqFocus, ids = F && F.ids ? F.ids() : [], o = { names: [], p1: [], p2: [], p3: [] };
+      ids.forEach(function (n) {
+        var L = (window.ADV_BANK || {})[n]; if (!L) return;
+        o.names.push(F.titleOf(n));
+        (L.questions || []).forEach(function (q) { var a = q[2]['ABCDEFGH'.indexOf(q[3])]; if (a) o.p1.push([q[1], a]); });
+        (L.part2 || []).forEach(function (p) { (p[2] || []).forEach(function (s) { o.p2.push([s[0], s[1], p[1]]); }); });
+        (L.part3 || []).forEach(function (p) { if (p[2] != null) o.p3.push([p[1], String(p[2])]); });
+      });
+      return o.names.length ? o : null;
+    },
     sendBank: function () {
-      var p1 = [], p2 = [];
+      var p1 = [], p2 = [], p3 = [];
       try { (typeof QBANK1 !== 'undefined' ? QBANK1 : []).concat(typeof QBANK2 !== 'undefined' ? QBANK2 : []).forEach(function (e) { if (e && e[0] && e[1]) p1.push([e[0], e[1]]); }); } catch (x) {}
       try { if (typeof B !== 'undefined') Object.keys(B).forEach(function (k) { if (k === '__POOL__' || !Array.isArray(B[k])) return; B[k].forEach(function (e) { if (e && e[0] && (e[1] === 0 || e[1] === 1)) p2.push([e[0], e[1]]); }); }); } catch (x) {}
-      if (!p1.length && !p2.length) return Promise.resolve({ ok: false, error: 'Trang này chưa có ngân hàng đáp án để gửi.' });
-      return E.call({ type: 'setBank', bank: { p1: p1, p2: p2 } });
+      /* mệnh đề kèm câu dẫn: cần cho các ý ngắn như "HCOOCH3." */
+      try { var A = window.ADV_BANK || {}; Object.keys(A).forEach(function (n) { if (!A[n].grade) return; (A[n].part2 || []).forEach(function (p) { (p[2] || []).forEach(function (s) { p2.push([s[0], s[1], p[1]]); }); }); }); } catch (x) {}
+      try { (window.QBANK3 || []).forEach(function (e) { if (e && e[0] && e[1] != null) p3.push([e[0], String(e[1])]); }); } catch (x) {}
+      if (!p1.length && !p2.length && !p3.length) return Promise.resolve({ ok: false, error: 'Trang này chưa có ngân hàng đáp án để gửi.' });
+      return E.call({ type: 'setBank', bank: { p1: p1, p2: p2, p3: p3, focus: E.focusBank() } });
     },
     pull: function (keyword) { return E.call({ type: 'pull', keyword: keyword }); },
     open: function (url) { return E.call({ type: 'open', url: url }); },
@@ -58,7 +73,7 @@
         if (E.valid(v) && v !== E.get()) E.set(v);
         paint(); say('Đang kiểm tra...', '');
         var r = await E.ping();
-        say(r.ok ? 'Kết nối được tiện ích (v' + (r.version || '?') + '), ngân hàng trong tiện ích: ' + (r.p1 || 0) + ' câu I, ' + (r.p2 || 0) + ' mệnh đề II.' : r.error, r.ok ? 'ok' : 'err');
+        say(r.ok ? 'Kết nối được tiện ích (v' + (r.version || '?') + '), ngân hàng trong tiện ích: ' + (r.p1 || 0) + ' câu I, ' + (r.p2 || 0) + ' mệnh đề II, ' + (r.p3 || 0) + ' câu III.' : r.error, r.ok ? 'ok' : 'err');
       };
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') box.querySelector('#xSave').click(); });
       paint();
@@ -104,10 +119,12 @@
         if (!E.get()) return;
         if (!silent) say('Đang gửi ngân hàng đáp án...', '');
         var r = await E.sendBank();
-        if (r.ok) say('Đã gửi ' + r.p1 + ' câu Phần I, ' + r.p2 + ' mệnh đề Phần II cho tiện ích. Mở tab đề, bấm tiện ích → "Bật đánh dấu".', 'ok');
+        var fb = E.focusBank();
+        if (r.ok) say('Đã gửi ' + r.p1 + ' câu Phần I, ' + r.p2 + ' mệnh đề Phần II, ' + (r.p3 || 0) + ' câu Phần III cho tiện ích' + (fb ? ' (trọng tâm: ' + fb.names.join(', ') + ')' : '') + '. Mở tab đề, bấm tiện ích → "Bật đánh dấu".', 'ok');
         else if (!silent) say(r.error, 'err');
       }
       sync.onclick = function () { doSync(false); };
+      document.addEventListener('sq:focus', function () { doSync(false); });   /* đổi bài trọng tâm là gửi lại ngay */
       setTimeout(function () { doSync(true); }, 1500);   /* tự đồng bộ một lần khi mở trang, im lặng nếu lỗi */
       go.onclick = function () { last = ''; doPull(false); };
       watch.onchange = function () {

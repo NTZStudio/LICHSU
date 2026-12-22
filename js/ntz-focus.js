@@ -30,6 +30,8 @@
 
   var api = window.sqFocus = {
     active: function () { return (mode() === 'latest' || plus()) && chosen().length > 0; },
+    ids: function () { return api.active() ? chosen() : []; },
+    titleOf: title,
     part1: function (qText, opts) {
       var A = window.ADV_BANK || {}, nq = norm(qText), best = null, bs = 0;
       chosen().forEach(function (n) {
@@ -82,8 +84,9 @@
   };
 
   var bar, stat, fq = '';
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(sel)); } catch (e) {} }
-  function setMode(v) { try { localStorage.setItem(MKEY, v); } catch (e) {} }
+  function changed() { setTimeout(function () { document.dispatchEvent(new Event('sq:focus')); }, 0); }   // để ext-bridge gửi lại cho Tab Copy
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(sel)); } catch (e) {} changed(); }
+  function setMode(v) { try { localStorage.setItem(MKEY, v); } catch (e) {} changed(); }
   function regrade() {
     var i = document.getElementById('inp'), o = document.getElementById('out');
     if (i && o && i.value.trim() && o.innerHTML.trim() && typeof window.run === 'function') window.run();

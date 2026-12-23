@@ -3,7 +3,7 @@
    - Môn khác Lịch sử không dùng ngân hàng nền (answers.js/statements.js của Lịch sử): bộ chấm và Lookup Cơ bản/Nâng cao chỉ dùng các bài liệt kê dưới đây. */
 (function () {
   var S = window.SQ_SUBJECT || 'su';
-  var M = { su: [4, 5, 6, 6.2, 7], hoa: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], toan: [], van: [], ly: [], sinh: [], dia: [], anh: [] };
+  var M = { su: [4, 5, 6, 6.2, 7, 8], hoa: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], toan: [], van: [], ly: [], sinh: [], dia: [], anh: [] };
   if (S !== 'su') {
     try {
       if (window.QBANK1) QBANK1.length = 0; if (window.QBANK2) QBANK2.length = 0; if (window.ANS1) ANS1.length = 0;

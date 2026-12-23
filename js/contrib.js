@@ -57,8 +57,17 @@
     if (t.length > 110) out.push(cut(Math.floor(t.length / 2), 36));
     return out.filter(Boolean);
   }
+  /* Bảng đáp án tổng hợp ("Đáp án Bài 6", "Mức độ  Đáp án"...) có thể lọt vào giữa câu khi copy: bỏ tới mệnh đề a–d hoặc dòng "Đáp án đúng" kế tiếp. */
+  function dropKeyTable(lines) {
+    var skip = false;
+    return lines.filter(function (x) {
+      if (/^(đáp án\s+bài\s*\d|mức độ\s+đáp án)/i.test(x)) skip = true;
+      else if (skip && /^([a-d]\s*\)|đáp án đúng)/i.test(x)) skip = false;
+      return !skip;
+    });
+  }
   function parseBlock(b) {
-    var L = b.lines.filter(function (x) { return !NOISE.test(x); }), iA = -1, ia = -1, i, m, l;
+    var L = dropKeyTable(b.lines).filter(function (x) { return !NOISE.test(x); }), iA = -1, ia = -1, i, m, l;
     for (i = 0; i < L.length; i++) { if (iA < 0 && /^[A-D]\s*[\.\)]/.test(L[i])) iA = i; if (ia < 0 && /^a\s*\)/.test(L[i])) ia = i; }
     if (ia >= 0 && (iA < 0 || ia < iA)) {
       var tl = L.slice(0, ia).join('\n').trim(), sts = [], tr = {}, inAns = false;

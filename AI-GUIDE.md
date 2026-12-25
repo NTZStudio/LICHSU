@@ -79,3 +79,5 @@ Các bản v4, v5, LSU Alpha 1, NTZ X0.3.000 đều là Legacy. Vào legacy bằ
 - Hóa: `data/hoa/lesson14.js` = HoaHK1 (70 câu Phần I, 12 Phần II, 14 Phần III), đã đăng ký trong `M.hoa` ở `js/lessons.js` (`?v=8`). MyProject lưu theo môn nên file tạo ở môn Hóa sẽ "mất" khi đang xem môn Lịch sử: đưa vào đề chính thức theo môn để không phụ thuộc môn đang chọn. Mỗi bài mới của Hóa dùng số tiếp theo, ghi `subject: 'hoa'` và KHÔNG dùng số trùng bài khác (số 7 trùng Bài 7 Lịch sử).
 - Lịch sử: `data/lesson8.js` = SuHK1 (38 câu Phần I, 8 Phần II), đã đăng ký trong `M.su` ở `js/lessons.js`.
 
+
+- Lịch sử: `data/lesson9.js` = OnTapHK1 (đề cương ôn tập cuối HK1: 92 câu Phần I, 7 câu Phần II, ID tự tạo dạng 9<bài 2 số><số câu 3 số>, Phần II có 5xx). Đặt `official: true` = file CHÍNH THỨC của QUEST (QUEST có nguồn câu CHÍNH THỨC / KHÁC). Đợt ôn thi HK2: `window.SQ_FREE_REVIEW` trong `js/sq-config.js` mở miễn phí QUEST + trang Tra cứu (không áp dụng trang Chấm), tự tắt sau 31/05/2027 (giờ VN); đổi hạn thì sửa ngày ở đó, ở dòng thông báo trong `lookup.html` và tăng `?v=`.

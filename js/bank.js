@@ -4,6 +4,7 @@
    Chỉ hoạt động khi phiên bản đang chạy có cờ features.answerBank. */
 (function () {
   var F = (CONFIG.features) || {};
+  if (window.SQ_FREE_REVIEW) { F = Object.assign({}, F, { answerBank: true, answerBankAdvanced: true }); }   /* đợt ôn thi HK2: Tra cứu miễn phí mọi tính năng */
   var ver = window.ACTIVE_VERSION;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -278,8 +279,8 @@
   // ===== Chế độ: BASIC / ADVANCE (PROMAX) / QUEST / SAVE (mọi gói) =====
   var MODES = [
     ['basic', 'BASIC', 'Mọi gói · tra cứu đủ Phần I và Phần II.'],
-    ['adv', 'ADVANCE', 'PROMAX · câu đầy đủ, đáp án đúng/sai, ID câu, chia theo bài.'],
-    ['quest', 'QUEST', 'Mọi gói · luyện nhanh ngẫu nhiên, có combo, bảng điểm và HARDCORE. Bảng 20 hạng (icon + đặc quyền) cho mọi gói. PLUS+: chọn bài, NIGHTMARE.'],
+    ['adv', 'ADVANCE', (window.SQ_FREE_REVIEW ? 'Đang miễn phí ôn thi HK2 · ' : 'PROMAX · ') + 'câu đầy đủ, đáp án đúng/sai, ID câu, chia theo bài.'],
+    ['quest', 'QUEST', (window.SQ_FREE_REVIEW ? 'Đang miễn phí ôn thi HK2: mọi tính năng mở cho mọi gói, gồm chọn bài (CHÍNH THỨC = OnTapHK1), NIGHTMARE, HARDCORE · ' : 'Mọi gói · ') + 'luyện nhanh ngẫu nhiên, có combo, bảng điểm và HARDCORE. Bảng 20 hạng (icon + đặc quyền).'],
     ['save', 'SAVE', 'Mọi gói · lưu đúng/sai và cả 4 đáp án từng câu (kèm ID), phân bố theo bài, chỉ trên thiết bị này.'],
     ['contrib', 'CONTRIBUTOR', 'Mọi gói · ALL, EXAMS (bộ đề đã duyệt), COMMUNITY (tài liệu Contributor chia sẻ), EXERCISES (làm đề, kể cả đề MyProject chưa đăng).'],
     ['myproject', 'MYPROJECT', 'Mọi gói · bộ đề bạn tự soạn, lưu trong trình duyệt này (Dữ liệu › MYPROJECT).']

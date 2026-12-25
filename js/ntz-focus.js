@@ -15,7 +15,7 @@
       return ok && ((A[n].questions || []).length || (A[n].part2 || []).length);
     }).sort(function (a, b) { return a - b; });
   }
-  function newest() { var all = lessons(); return all.length ? all[all.length - 1] : null; }
+  function newest() { var A = window.ADV_BANK || {}, all = lessons().filter(function (n) { return !(A[n] && A[n].official); }); return all.length ? all[all.length - 1] : null; }   /* file chính thức của QUEST (OnTapHK1) không tính là bài mới nhất */
   function mode() {
     if (srcName() !== 'main') return 'custom';
     var m = null; try { m = localStorage.getItem(MKEY); } catch (e) {}

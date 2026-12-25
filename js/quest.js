@@ -10,7 +10,7 @@
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function pct(a, b) { return b ? Math.round(a * 100 / b) + '%' : '0%'; }
   function fmt(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
-  function plan() { try { return (window.SQ && SQ.rank && SQ.rank()) || 0; } catch (e) { return 0; } }
+  function plan() { if (window.SQ_FREE_REVIEW) return 9; try { return (window.SQ && SQ.rank && SQ.rank()) || 0; } catch (e) { return 0; } }
   function chips(host, defs, on, click) {
     host.innerHTML = '';
     defs.forEach(function (d) { var b = el('button', 'bank-chip' + (on(d[0]) ? ' is-on' : ''), d[1]); b.type = 'button'; b.addEventListener('click', function () { click(d[0]); }); host.appendChild(b); });
@@ -77,16 +77,16 @@
     if (pool) return pool; pool = [];
     var A = window.ADV_BANK || {};
     Object.keys(A).forEach(function (n) {
-      var d = A[n], L = d.title || ('Bài ' + n);
+      var d = A[n], L = d.title || ('Bài ' + n), OF = !!d.official, sub = function (id) { return OF ? String(parseInt(String(id).slice(1, 3), 10)) : ''; };
       (d.questions || []).forEach(function (q) {
         var ai = LET.indexOf(q[3]);
-        if (q[0] && q[1] && q[2] && q[2].length >= 2 && ai > -1 && q[2][ai]) pool.push({ k: 'mcq', id: String(q[0]), g: String(n), src: L, text: q[1], opts: q[2], ans: ai });
+        if (q[0] && q[1] && q[2] && q[2].length >= 2 && ai > -1 && q[2][ai]) pool.push({ k: 'mcq', id: String(q[0]), g: String(n), off: OF, sub: sub(q[0]), src: L, text: q[1], opts: q[2], ans: ai });
       });
       (d.part2 || []).forEach(function (p) {
         var sts = (p[2] || []).filter(function (s) { return s && s[0] && (s[1] === 0 || s[1] === 1); }).map(function (s) { return [s[0], s[1] === 1]; });
         if (!p[0] || !sts.length) return;
-        (p[2] || []).forEach(function (s, i) { if (s && s[0] && (s[1] === 0 || s[1] === 1)) pool.push({ k: 'tf', id: p[0] + '.' + 'abcdefghijkl'.charAt(i), g: String(n), src: L, ctx: p[1], text: s[0], ans: s[1] === 1 }); });
-        chunks(sts).forEach(function (c, k, all) { if (c.length >= 2) pool.push({ k: 'tfx', id: String(p[0]) + (all.length > 1 ? '#' + (k + 1) : ''), g: String(n), src: L, ctx: p[1], sts: c }); });
+        (p[2] || []).forEach(function (s, i) { if (s && s[0] && (s[1] === 0 || s[1] === 1)) pool.push({ k: 'tf', id: p[0] + '.' + 'abcdefghijkl'.charAt(i), g: String(n), off: OF, sub: sub(p[0]), src: L, ctx: p[1], text: s[0], ans: s[1] === 1 }); });
+        chunks(sts).forEach(function (c, k, all) { if (c.length >= 2) pool.push({ k: 'tfx', id: String(p[0]) + (all.length > 1 ? '#' + (k + 1) : ''), g: String(n), off: OF, sub: sub(p[0]), src: L, ctx: p[1], sts: c }); });
       });
     });
     if (typeof B !== 'undefined') Object.keys(B).forEach(function (name, bi) {
@@ -97,11 +97,13 @@
     });
     return pool;
   }
-  function groups() { var m = {}; buildPool().forEach(function (p) { m[p.g] = p.src; }); return Object.keys(m).sort(function (a, b) { return a === 'CL' ? 1 : b === 'CL' ? -1 : a - b; }).map(function (g) { return [g, m[g]]; }); }
+  function groups(off) { var m = {}; buildPool().forEach(function (p) { if (off === undefined || !!p.off === !!off) m[p.g] = p.src; }); return Object.keys(m).sort(function (a, b) { return a === 'CL' ? 1 : b === 'CL' ? -1 : a - b; }).map(function (g) { return [g, m[g]]; }); }
 
   /* trạng thái */
   function fresh() { var pk = perks(rkIdx()), off = opt && opt.mode === 'nm'; return { att: 0, ok: 0, bad: 0, score: 0, combo: 0, best: 0, log: [], over: false, hint: off ? 0 : pk.hint, shield: off ? 0 : pk.shield, spare: pk.spare }; }
-  var S = fresh(), opt = { mode: 'normal', kind: 'all', auto: true, wrong: false, sec: 30, life: false, lessons: [] };
+  var S = fresh(), opt = { mode: 'normal', kind: 'all', auto: true, wrong: false, sec: 30, life: false, lessons: [], subs: [], src: 'off' };
+  function hasOff() { return buildPool().some(function (p) { return p.off; }); }
+  function srcNow() { return hasOff() ? opt.src : 'other'; }
   var cur = null, locked = false, timer = null, tick = null, recent = [], mounted = false, T = {};
   var qMain, qSide, sMain, sSide, svF = 'all', svS = 'recent', svQ = '', svL = 'all';
   function lifeOn() { return opt.mode === 'nm' || (opt.mode === 'hard' && opt.life); }
@@ -110,7 +112,10 @@
   function eligible() {
     return buildPool().filter(function (p) {
       if (opt.mode !== 'nm' && opt.kind !== 'all' && p.k !== opt.kind) return false;
-      if (opt.mode !== 'nm' && plan() >= 1 && opt.lessons.length && opt.lessons.indexOf(p.g) < 0) return false;
+      if (opt.mode !== 'nm') {
+        if (srcNow() === 'off') { if (!p.off) return false; if (opt.subs.length && opt.subs.indexOf(p.sub) < 0) return false; }
+        else { if (p.off) return false; if (plan() >= 1 && opt.lessons.length && opt.lessons.indexOf(p.g) < 0) return false; }
+      }
       if (opt.wrong && opt.mode !== 'nm') { var r = D.q[p.id]; return !!(r && r.w > 0); }
       return true;
     });
@@ -142,7 +147,7 @@
       '<div class="az-box"><div class="az-sh">CHẾ ĐỘ</div><div class="qz-kind" id="qs-mode"></div><div class="qz-sm" id="qs-note"></div>' +
       '<div id="qs-hard" hidden><label class="qz-chk">Thời gian mỗi câu: <b id="qs-secv">30s</b></label><input type="range" id="qs-sec" min="5" max="120" step="5" value="30" class="qz-rg"><label class="qz-chk"><input type="checkbox" id="qs-lifeck"> Chỉ 1 mạng (sai là dừng)</label></div>' +
       '<div id="qs-misc"><div class="az-sh" style="margin-top:12px">LOẠI CÂU</div><div class="qz-kind" id="qs-kind"></div>' +
-      '<div class="az-sh" style="margin-top:12px">CHỌN BÀI <small id="qs-lk"></small></div><div class="qz-kind" id="qs-lsn"></div>' +
+      '<div class="az-sh" style="margin-top:12px">NGUỒN CÂU</div><div class="qz-kind" id="qs-src"></div><div class="az-sh" style="margin-top:12px">CHỌN BÀI <small id="qs-lk"></small></div><div class="qz-kind" id="qs-lsn"></div>' +
       '<label class="qz-chk"><input type="checkbox" id="qs-auto"> Tự chuyển câu sau khi chấm</label><label class="qz-chk"><input type="checkbox" id="qs-wrong"> Chỉ luyện câu từng sai (SAVE)</label></div>' +
       '<button type="button" class="qz-btn" id="qs-reset">Bắt đầu phiên mới</button></div>' +
       '<div class="az-box"><div class="az-sh">BẢNG TÍNH ĐIỂM</div><table class="qz-tb" id="qs-tb"><thead><tr><th>Combo</th><th>Hệ số</th></tr></thead><tbody></tbody></table><div class="qz-sm">Trắc nghiệm <b>10</b> · Đúng/Sai đơn <b>6</b> · Đúng/Sai bảng <b>24</b> (đúng hết) hoặc <b>4</b>/mệnh đề, nhân hệ số combo. HARDCORE x1,5. NIGHTMARE x2 và tăng dần theo combo.</div></div>' +
@@ -174,16 +179,29 @@
     var P = plan() >= 1, nm = opt.mode === 'nm';
     chips($('qs-mode'), [['normal', 'Thường'], ['hard', 'HARDCORE'], ['nm', P ? 'NIGHTMARE' : 'NIGHTMARE 🔒']], function (k) { return opt.mode === k; }, setModeQ);
     chips($('qs-kind'), [['all', 'Tất cả'], ['mcq', 'Trắc nghiệm'], ['tf', 'Đúng/Sai đơn'], ['tfx', 'Đúng/Sai bảng']], function (k) { return opt.kind === k; }, function (k) { opt.kind = k; next(); });
-    var gs = groups();
-    chips($('qs-lsn'), [['all', 'Tất cả']].concat(gs), function (k) { return k === 'all' ? !opt.lessons.length : opt.lessons.indexOf(k) > -1; }, function (k) {
-      if (!P) { $('qs-note').textContent = 'Chọn bài (một hoặc nhiều bài) dành cho PLUS trở lên.'; return; }
-      if (k === 'all') opt.lessons = []; else { var i = opt.lessons.indexOf(k); if (i > -1) opt.lessons.splice(i, 1); else opt.lessons.push(k); }
-      next();
-    });
-    $('qs-lk').textContent = P ? '(chọn nhiều bài)' : '🔒 PLUS';
+    var so = srcNow();
+    if (hasOff()) chips($('qs-src'), [['off', 'CHÍNH THỨC'], ['other', 'KHÁC']], function (k) { return so === k; }, function (k) { opt.src = k; next(); });
+    if (so === 'off') {
+      var bs = {}; buildPool().forEach(function (p) { if (p.off && p.sub) bs[p.sub] = 1; });
+      var subs = Object.keys(bs).sort(function (a, b) { return a - b; }).map(function (k) { return [k, 'Bài ' + k]; });
+      chips($('qs-lsn'), [['all', 'Tất cả (OnTapHK1)']].concat(subs), function (k) { return k === 'all' ? !opt.subs.length : opt.subs.indexOf(k) > -1; }, function (k) {
+        if (k === 'all') opt.subs = []; else { var i = opt.subs.indexOf(k); if (i > -1) opt.subs.splice(i, 1); else opt.subs.push(k); }
+        next();
+      });
+      $('qs-lk').textContent = '(đề cương ôn tập HK1 · chọn nhiều bài)';
+    } else {
+      var gs = groups(false);
+      chips($('qs-lsn'), [['all', 'Tất cả']].concat(gs), function (k) { return k === 'all' ? !opt.lessons.length : opt.lessons.indexOf(k) > -1; }, function (k) {
+        if (!P) { $('qs-note').textContent = 'Chọn bài (một hoặc nhiều bài) dành cho PLUS trở lên.'; return; }
+        if (k === 'all') opt.lessons = []; else { var i = opt.lessons.indexOf(k); if (i > -1) opt.lessons.splice(i, 1); else opt.lessons.push(k); }
+        next();
+      });
+      $('qs-lk').textContent = P ? '(các file dò đáp án · chọn nhiều bài)' : '🔒 PLUS';
+    }
     $('qs-hard').hidden = opt.mode !== 'hard'; $('qs-misc').hidden = false;
     $('qs-kind').parentNode.hidden = false;
     Array.prototype.forEach.call($('qs-misc').children, function (c, i) { c.hidden = nm; });
+    if (!hasOff()) { $('qs-src').hidden = true; $('qs-src').previousSibling.hidden = true; }
     $('qs-note').textContent = nm ? 'NIGHTMARE: 1 mạng, câu dày đặc, thời gian giảm dần, điểm tăng theo combo. Không có cài đặt.' : opt.mode === 'hard' ? 'HARDCORE: hết giờ tự hiện đáp án đúng và được 0 điểm câu đó.' : '';
     $('qs-auto').checked = opt.auto; $('qs-wrong').checked = opt.wrong; $("qs-lifeck").checked = opt.life; $('qs-sec').value = opt.sec; $('qs-secv').textContent = opt.sec + 's';
   }
